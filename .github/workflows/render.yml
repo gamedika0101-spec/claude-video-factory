@@ -1,0 +1,52 @@
+
+name: Video Factory Renderer
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Judul cerita"
+        required: true
+        type: string
+      duration:
+        description: "Durasi video"
+        required: true
+        default: "40"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install dependencies
+        run: |
+          pip install pillow imageio imageio-ffmpeg numpy
+
+      - name: Generate video
+        run: |
+          python scripts/render.py \
+            --title "${{ inputs.title }}" \
+            --duration "${{ inputs.duration }}"
+
+      - name: Upload MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-video
+          path: output/*.mp4
