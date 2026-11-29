@@ -56,13 +56,13 @@ jobs:
           fi
           echo "Agnes API key is configured."
 
-      - name: Generate AI Video
-        env:
-          AGNES_API_KEY: ${{ secrets.AGNES_API_KEY }}
-        run: |
-          python scripts/render.py \
-            --title "${{ inputs.title }}" \
-            --duration "${{ inputs.duration }}"
+      - - name: Generate video
+  env:
+    AGNES_API_KEY: ${{ secrets.AGNES_API_KEY }}
+  run: |
+    python scripts/render.py \
+      --title "${{ inputs.title }}" \
+      --duration "${{ inputs.duration }}"
 
       - name: Upload final MP4
         uses: actions/upload-artifact@v7
