@@ -8,8 +8,9 @@ on:
         description: "Judul cerita"
         required: true
         type: string
+
       duration:
-        description: "Durasi video"
+        description: "Durasi video (20-60 detik)"
         required: true
         default: "40"
         type: string
@@ -20,33 +21,53 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
+    timeout-minutes: 180
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v7
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
       - name: Install FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
 
-      - name: Install dependencies
+      - name: Install Python dependencies
         run: |
-          pip install pillow imageio imageio-ffmpeg numpy
+          python -m pip install --upgrade pip
+          pip install requests edge-tts
 
-      - name: Generate video
+      - name: Check Python syntax
+        run: |
+          python -m py_compile scripts/render.py
+
+      - name: Check API configuration
+        env:
+          AGNES_API_KEY: ${{ secrets.AGNES_API_KEY }}
+        run: |
+          if [ -z "$AGNES_API_KEY" ]; then
+            echo "ERROR: AGNES_API_KEY is missing"
+            exit 1
+          fi
+          echo "Agnes API key is configured."
+
+      - name: Generate AI Video
+        env:
+          AGNES_API_KEY: ${{ secrets.AGNES_API_KEY }}
         run: |
           python scripts/render.py \
             --title "${{ inputs.title }}" \
             --duration "${{ inputs.duration }}"
 
-      - name: Upload MP4
-        uses: actions/upload-artifact@v4
+      - name: Upload final MP4
+        uses: actions/upload-artifact@v7
         with:
           name: generated-video
-          path: output/*.mp4
+          path: output/final_video.mp4
+          if-no-files-found: error
+          retention-days: 7
