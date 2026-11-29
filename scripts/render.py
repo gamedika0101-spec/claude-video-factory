@@ -118,13 +118,34 @@ def create_video(prompt, index):
         "n": 1
     }
 
+max_retries = 5
+
+for attempt in range(max_retries):
     response = requests.post(
         f"{BASE}/v1/videos",
         headers=HEADERS,
         json=payload,
         timeout=120
     )
+
+    if response.status_code == 503:
+        wait_time = 30 * (2 ** attempt)
+
+        if attempt == max_retries - 1:
+            response.raise_for_status()
+
+        print(
+            f"Agnes server busy. "
+            f"Retrying in {wait_time} seconds..."
+        )
+
+        time.sleep(wait_time)
+        continue
+
     response.raise_for_status()
+    break
+
+data = response.json()
 
     data = response.json()
     video_id = data.get("video_id")
